@@ -5,194 +5,734 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Détection de véhicules · YOLOv8</title>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#1f2937;--mut:#6b7280;--pri:#2563eb;--pri2:#1d4ed8;--ok:#16a34a;--err:#dc2626;--bd:#e5e7eb}
-*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff;padding:22px 28px}
-header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.85;font-size:14px}
-main{max-width:1100px;margin:24px auto;padding:0 16px;display:grid;gap:20px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:20px}
-h2{margin:0 0 14px;font-size:17px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:800px){.grid{grid-template-columns:1fr}}
-#drop{border:2px dashed #93c5fd;border-radius:12px;padding:26px;text-align:center;color:var(--mut);cursor:pointer;background:#f8fbff}
-#drop.over{background:#dbeafe;border-color:var(--pri)}#drop b{color:var(--pri)}
-.pv{position:relative;margin-top:12px;display:none}.pv video{width:100%;border-radius:8px;background:#000;display:block}
-.pv .ln{position:absolute;left:0;right:0;height:0;border-top:3px solid #facc15;pointer-events:none}
-label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-select,input[type=number],input[type=text]{width:100%;padding:8px;border:1px solid var(--bd);border-radius:8px;font:inherit}
-input[type=range]{width:100%}.row{display:flex;justify-content:space-between;font-size:13px}.row b{color:var(--ink)}
-button,.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
-button:hover,.btn:hover{background:var(--pri2)}button:disabled{background:#9ca3af;cursor:not-allowed}
-.btn.sec{background:#eef2ff;color:var(--pri2)}.btn.sec:hover{background:#e0e7ff}.btn.red{background:#fee2e2;color:var(--err)}
-.btn.sm,button.sm{padding:6px 10px;font-size:13px}
-details{margin-top:10px}summary{cursor:pointer;color:var(--pri2);font-size:14px}
-.job{border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
-.job h3{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb}.tag.done{background:#dcfce7;color:var(--ok)}
-.tag.error{background:#fee2e2;color:var(--err)}.tag.running{background:#dbeafe;color:var(--pri2)}
-.bar{height:10px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--pri);transition:width .3s}
-.res{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:10px}@media(max-width:800px){.res{grid-template-columns:1fr}}
-.res video{width:100%;border-radius:8px;background:#000}
-.kpi{font-size:38px;font-weight:700;color:var(--pri2);line-height:1}
-table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--bd);padding:6px 8px;text-align:left}
-.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.muted{color:var(--mut);font-size:13px}.err{color:var(--err);font-size:14px}
-.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.imgs figure{margin:0}
-.imgs img{width:100%;border:1px solid var(--bd);border-radius:8px}.imgs figcaption{font-size:12px;color:var(--mut);text-align:center}
+:root{--bg:#060a18;--ink:#e8ecf8;--mut:#8a94b4;--c1:#22d3ee;--c2:#8b5cf6;--c3:#f472b6;--bd:rgba(255,255,255,.1);--gl:rgba(255,255,255,.05);--ok:#34d399;--err:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;background:radial-gradient(600px 400px at 15% 0,rgba(139,92,246,.28),transparent),radial-gradient(600px 400px at 90% 10%,rgba(34,211,238,.2),transparent);z-index:-2}
+.waves{position:fixed;left:0;right:0;bottom:0;height:200px;z-index:-1;overflow:hidden;opacity:.9;pointer-events:none}
+.waves svg{position:absolute;bottom:0;width:200%;height:100%;animation:w 16s linear infinite}
+.waves svg:nth-child(2){animation-duration:24s;animation-direction:reverse;opacity:.6;height:80%}
+.waves svg:nth-child(3){animation-duration:34s;opacity:.4;height:60%}
+@keyframes w{to{transform:translateX(-50%)}}
+header{padding:56px 24px 28px;text-align:center}
+header h1{margin:0;font-size:clamp(28px,5vw,46px);font-weight:800;letter-spacing:-.02em;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{margin:10px auto 0;max-width:640px;color:var(--mut)}
+main{max-width:1100px;margin:0 auto 220px;padding:0 16px;display:grid;gap:22px}
+.card{background:var(--gl);border:1px solid var(--bd);border-radius:20px;padding:24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 40px rgba(0,0,0,.35);animation:up .6s both}
+@keyframes up{from{opacity:0;transform:translateY(16px)}}
+h2{margin:0 0 16px;font-size:18px}
+h2 span{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;font-size:14px;margin-right:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media(max-width:800px){.grid{grid-template-columns:1fr}}
+#drop{border:2px dashed rgba(34,211,238,.45);border-radius:16px;padding:34px 16px;text-align:center;color:var(--mut);cursor:pointer;transition:.25s}
+#drop:hover,#drop.over{background:rgba(34,211,238,.08);border-color:var(--c1);transform:scale(1.01)}
+#drop b{color:var(--c1)}
+#drop .ic{font-size:38px;display:block;animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+.pv{position:relative;margin-top:14px;display:none}
+.pv video,.pv img{width:100%;border-radius:12px;background:#000;display:block}
+.pv canvas#roiCanvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;border-radius:12px}
+.pv .ln{position:absolute;left:0;right:0;height:0;border-top:3px solid #fde047;box-shadow:0 0 14px #fde047;pointer-events:none}
+.pv #roiClear{position:absolute;top:8px;right:8px;z-index:2}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 5px}
+select,input[type=number],input[type=text],input[type=file]{width:100%;padding:10px;background:rgba(0,0,0,.3);color:var(--ink);border:1px solid var(--bd);border-radius:10px;font:inherit}
+select option{background:#10152b}
+input[type=range]{width:100%;accent-color:var(--c1)}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:13px;gap:8px}
+.row b{color:var(--c1)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.pre{background:var(--gl);border:1px solid var(--bd);color:var(--ink);padding:8px 14px;border-radius:99px;font-size:13px;cursor:pointer;transition:.2s}
+.pre:hover{border-color:var(--c1)}
+.pre.on{background:linear-gradient(135deg,var(--c1),var(--c2));border-color:transparent;font-weight:700}
+button,.btn{background:linear-gradient(135deg,var(--c1),var(--c2));color:#fff;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;transition:.2s;box-shadow:0 6px 22px rgba(139,92,246,.35)}
+button:hover,.btn:hover{transform:translateY(-2px);filter:brightness(1.1)}
+button:disabled{background:#374151;box-shadow:none;cursor:not-allowed;transform:none}
+.btn.sec{background:var(--gl);border:1px solid var(--bd);box-shadow:none;color:var(--ink)}
+.btn.red{background:rgba(251,113,133,.15);color:var(--err);box-shadow:none}
+.btn.sm,button.sm{padding:6px 12px;font-size:13px}
+#go{width:100%;font-size:16px;padding:14px;margin-top:16px}
+details{margin-top:12px}
+summary{cursor:pointer;color:var(--c1);font-size:14px}
+.job{border:1px solid var(--bd);border-radius:16px;padding:18px;margin-bottom:16px;background:rgba(0,0,0,.2)}
+.job h3{margin:0 0 6px;font-size:16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.1)}
+.tag.done{background:rgba(52,211,153,.18);color:var(--ok)}
+.tag.error{background:rgba(251,113,133,.18);color:var(--err)}
+.tag.running{background:rgba(34,211,238,.18);color:var(--c1);animation:pl 1.4s infinite}
+@keyframes pl{50%{opacity:.5}}
+.bar{height:10px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));background-size:200%;animation:sh 2s linear infinite;transition:width .3s}
+@keyframes sh{to{background-position:200%}}
+.live{font-size:16px}
+.res{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin-top:12px}
+@media(max-width:800px){.res{grid-template-columns:1fr}}
+.res video,.res img{width:100%;border-radius:12px;background:#000}
+.kpi{font-size:72px;font-weight:800;line-height:1;background:linear-gradient(135deg,var(--c1),var(--c3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--gl);border:1px solid var(--bd)}
+.chip.ok{color:var(--ok);border-color:rgba(52,211,153,.4)}
+.chip.bad{color:var(--err);border-color:rgba(251,113,133,.4)}
+.cl{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:10px;font-size:14px;margin:7px 0}
+.cl b{text-align:right}
+.tr{height:8px;background:rgba(255,255,255,.08);border-radius:9px;overflow:hidden}
+.tr u{display:block;height:100%;border-radius:9px;animation:gr .9s both}
+@keyframes gr{from{width:0!important}}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.car{background:#28c8ff}.motorcycle{background:#ffb43c}.bus{background:#ff5ac8}.truck{background:#ff5a5a}
+.dirs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.dirs div{background:var(--gl);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.dirs small{display:block;color:var(--mut);font-size:12px}
+.dirs b{font-size:26px}
+.chart{margin-top:16px}
+.chart canvas{width:100%;height:auto;background:rgba(0,0,0,.25);border-radius:12px}
+.truth{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:14px}
+.truth input{width:110px}
+.dl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{border-bottom:1px solid var(--bd);padding:7px 8px;text-align:left}
+th{color:var(--mut);font-weight:600}
+.muted{color:var(--mut);font-size:13px}
+.err{color:var(--err);font-size:14px}
+code{color:var(--c1)}
+.imgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.imgs figure{margin:0}
+.imgs img{width:100%;border:1px solid var(--bd);border-radius:12px;background:#fff;transition:.2s}
+.imgs img:hover{transform:scale(1.03)}
+.imgs figcaption{font-size:12px;color:var(--mut);text-align:center}
 </style>
 </head>
 <body>
-<header><h1>🚗 Détection, suivi et comptage de véhicules</h1>
-<p>Importez une vidéo de trafic → YOLOv8 + ByteTrack → exportez la vidéo annotée et les documents de résultats.</p></header>
+<div class="waves">
+  <svg viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 60q300 -80 600 0t600 0t600 0t600 0V120H0Z" fill="rgba(34,211,238,.28)"/></svg>
+  <svg viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 60q300 -80 600 0t600 0t600 0t600 0V120H0Z" fill="rgba(139,92,246,.3)"/></svg>
+  <svg viewBox="0 0 2400 120" preserveAspectRatio="none"><path d="M0 60q300 -80 600 0t600 0t600 0t600 0V120H0Z" fill="rgba(244,114,182,.25)"/></svg>
+</div>
+<header>
+  <h1>Détection &amp; comptage de véhicules</h1>
+  <p>YOLOv8 + ByteTrack · ROI interactive · vitesses · PDF auto · notifications.</p>
+</header>
 <main>
 
-<section class="card"><h2>1 · Importer et configurer</h2>
+<section class="card"><h2><span>1</span>Importer et configurer</h2>
 <div class="grid"><div>
-  <div id="drop"><div>📹 Glissez une vidéo ici ou <b>cliquez pour choisir</b></div><div class="muted">mp4, avi, mov, mkv, webm</div></div>
-  <input id="file" type="file" accept="video/*" hidden>
-  <div class="pv" id="pv"><video id="pvv" muted controls></video><div class="ln" id="ln"></div></div>
+  <div id="drop"><span class="ic">📹</span>
+    <div>Glissez une vidéo ou une image ici, ou <b>cliquez pour choisir</b></div>
+    <div class="muted">mp4, avi, mov, mkv, webm, jpg, png…</div>
+  </div>
+  <input id="file" type="file" accept="video/*,image/*" hidden>
+  <div class="pv" id="pv">
+    <video id="pvv" muted controls playsinline></video>
+    <img id="pvi" style="display:none">
+    <canvas id="roiCanvas"></canvas>
+    <div class="ln" id="ln"></div>
+    <button type="button" class="btn sec sm" id="roiClear" style="display:none">🗑 Effacer zone</button>
+  </div>
+  <div class="muted" id="roiInfo" style="margin-top:6px"></div>
   <div class="muted" id="fname"></div>
 </div><div>
+  <label>Préréglage</label>
+  <div class="presets">
+    <button type="button" class="pre" data-p="fast">⚡ Rapide</button>
+    <button type="button" class="pre on" data-p="bal">⚖ Équilibré</button>
+    <button type="button" class="pre" data-p="acc">🎯 Précis</button>
+  </div>
   <label>Modèle</label><select id="model"></select>
   <label>Importer vos poids (.pt) — par ex. <code>best.pt</code></label>
   <input id="wfile" type="file" accept=".pt">
-  <div class="row"><span>Confiance minimale</span><b id="vconf">0.35</b></div><input id="conf" type="range" min="0.1" max="0.9" step="0.05" value="0.35">
-  <div class="row"><span>Position de la ligne de comptage</span><b id="vline">55 %</b></div><input id="line" type="range" min="10" max="90" step="1" value="55">
+  <div class="row"><span>Confiance minimale</span><b id="vconf">0.35</b></div>
+  <input id="conf" type="range" min="0.1" max="0.9" step="0.05" value="0.35">
+  <div class="row"><span>Position de la ligne de comptage</span><b id="vline">55 %</b></div>
+  <input id="line" type="range" min="10" max="90" step="1" value="55">
+  <label>Sens de circulation à compter</label>
+  <select id="direction">
+    <option value="both">Les deux sens</option>
+    <option value="descendant">⬇ Descendant (vers la caméra)</option>
+    <option value="montant">⬆ Montant (s'éloigne)</option>
+  </select>
   <details><summary>Options avancées</summary>
     <label>IoU (NMS)</label><input id="iou" type="number" step="0.05" min="0.1" max="0.95" value="0.5">
-    <label>Taille d'image</label><select id="imgsz"><option>640</option><option>960</option><option>1280</option><option>480</option><option>320</option></select>
-    <label>Tracker</label><select id="tracker"><option value="bytetrack.yaml">ByteTrack</option><option value="botsort.yaml">BoT-SORT</option></select>
-    <label>Périphérique (vide = auto, cpu, 0)</label><input id="device" type="text" placeholder="auto">
+    <label>Taille d'image</label>
+    <select id="imgsz">
+      <option>640</option><option>960</option><option>1280</option><option>480</option><option>320</option>
+    </select>
+    <label>Tracker</label>
+    <select id="tracker">
+      <option value="bytetrack.yaml">ByteTrack</option>
+      <option value="botsort.yaml">BoT-SORT</option>
+    </select>
+    <label>Périphérique (vide = auto, cpu, 0)</label>
+    <input id="device" type="text" placeholder="auto">
+    <label>Overlay vidéo</label>
+    <select id="overlay">
+      <option value="full">Complet (panel + boîtes)</option>
+      <option value="light">Léger (boîtes seulement)</option>
+      <option value="none">Aucun (comptage seul)</option>
+    </select>
   </details>
-  <p><button id="go" disabled>▶ Lancer la détection</button> <span class="muted" id="upmsg"></span></p>
+  <p><button id="go" disabled>▶ Lancer la détection</button>
+     <span class="muted" id="upmsg"></span></p>
   <div class="bar" id="upbar" style="display:none"><i style="width:0"></i></div>
+  <div class="muted" style="margin-top:8px;font-size:12px">
+    💡 Cliquez sur la vidéo pour dessiner une <b>zone ROI</b> (polygone). 3 points min.
+    Avec la ROI, seuls les véhicules qui <b>entrent</b> dans la zone sont comptés.
+    Sinon la ligne horizontale est utilisée (les deux sens).
+  </div>
 </div></div></section>
 
-<section class="card"><h2>2 · Résultats et exports</h2><div id="jobs"><p class="muted">Aucune tâche pour l'instant.</p></div></section>
+<section class="card" id="res"><h2><span>2</span>Résultats et exports</h2>
+  <div id="jobs"><p class="muted">Aucune tâche pour l'instant.</p></div>
+</section>
 
-<section class="card"><h2>3 · Documents d'entraînement (dossier <code>runs/</code>)</h2><div id="train"><p class="muted">Chargement…</p></div></section>
+<section class="card"><h2><span>3</span>Comparatif de précision (vs comptage manuel)</h2>
+  <div id="cmp"></div>
+</section>
+
+<section class="card"><h2><span>4</span>Documents d'entraînement (dossier <code>runs/</code>)</h2>
+  <div id="train"><p class="muted">Chargement…</p></div>
+</section>
 </main>
 
 <script>
-const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let file=null, timer=null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let file=null, fileKind='video', timer=null;
+const streams = new Map();
 
-// ---------- modèles
 async function loadModels(sel){
   const m=await (await fetch('/api/models')).json();
   $('#model').innerHTML=m.map(x=>`<option value="${esc(x.id)}">${esc(x.label)}</option>`).join('');
-  if(sel) $('#model').value=sel; else if(m[0]) $('#model').value=m[0].id;
+  const pref=m.find(x=>!x.id.startsWith('yolov8'))||m.find(x=>x.id==='yolov8s.pt')||m[0];
+  $('#model').value=sel||(pref&&pref.id);
 }
 $('#wfile').onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   const fd=new FormData(); fd.append('weights',f);
   const r=await fetch('/api/models',{method:'POST',body:fd});
   if(!r.ok){alert((await r.json()).error);return}
-  await loadModels(); const o=[...$('#model').options].find(o=>o.value.startsWith('webapp/models/')&&o.text.endsWith(f.name.replace(/[^\w.\-]/g,'_'))); if(o) $('#model').value=o.value;
+  await loadModels();
 };
 
-// ---------- vidéo + aperçu de la ligne
 const drop=$('#drop');
 drop.onclick=()=>$('#file').click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');setFile(e.dataTransfer.files[0])};
 $('#file').onchange=e=>setFile(e.target.files[0]);
-function setFile(f){
-  if(!f) return; file=f; $('#fname').textContent=`${f.name} · ${(f.size/1048576).toFixed(1)} Mo`;
-  $('#pv').style.display='block'; $('#pvv').src=URL.createObjectURL(f); $('#go').disabled=false; moveLine();
-}
-function moveLine(){ $('#ln').style.top=$('#line').value+'%'; $('#vline').textContent=$('#line').value+' %'; }
-$('#line').oninput=moveLine; $('#conf').oninput=()=>$('#vconf').textContent=$('#conf').value;
 
-// ---------- envoi (avec progression d'upload)
+let roiPts = [];
+const roiCv = document.getElementById('roiCanvas');
+const roiCtx = roiCv.getContext('2d');
+
+function resizeRoi(){
+  const el = fileKind==='image' ? $('#pvi') : $('#pvv');
+  const r = el.getBoundingClientRect();
+  roiCv.width = r.width || el.clientWidth || 640;
+  roiCv.height = r.height || el.clientHeight || 360;
+  drawRoi();
+}
+function drawRoi(){
+  roiCtx.clearRect(0,0,roiCv.width,roiCv.height);
+  if(!roiPts.length){
+    document.getElementById('roiInfo').textContent = '';
+    return;
+  }
+  roiCtx.beginPath();
+  roiPts.forEach(([x,y],i)=> i? roiCtx.lineTo(x*roiCv.width,y*roiCv.height)
+                                : roiCtx.moveTo(x*roiCv.width,y*roiCv.height));
+  roiCtx.closePath();
+  roiCtx.fillStyle='rgba(34,211,238,.18)';
+  roiCtx.strokeStyle='#22d3ee';
+  roiCtx.lineWidth=3;
+  roiCtx.fill(); roiCtx.stroke();
+  roiPts.forEach(([x,y],i)=>{
+    roiCtx.beginPath();
+    roiCtx.arc(x*roiCv.width,y*roiCv.height,6,0,Math.PI*2);
+    roiCtx.fillStyle='#f472b6'; roiCtx.fill();
+    roiCtx.fillStyle='#fff';
+    roiCtx.font='bold 11px sans-serif';
+    roiCtx.fillText(i+1,x*roiCv.width+8,y*roiCv.height-8);
+  });
+  document.getElementById('roiInfo').textContent =
+    `🎯 Zone ROI : ${roiPts.length} point(s) — ${roiPts.length<3?'minimum 3 requis':'prête (cliquer pour ajouter)'}`;
+}
+roiCv.onclick = e => {
+  if(fileKind!=='video' && fileKind!=='image') return;
+  const r = roiCv.getBoundingClientRect();
+  roiPts.push([(e.clientX-r.left)/r.width, (e.clientY-r.top)/r.height]);
+  drawRoi();
+};
+document.getElementById('roiClear').onclick = () => { roiPts=[]; drawRoi(); };
+
+function setFile(f){
+  if(!f) return;
+  file=f;
+  const isImg = /^image\//.test(f.type) || /\.(jpe?g|png|bmp|webp)$/i.test(f.name);
+  fileKind = isImg ? 'image' : 'video';
+  $('#fname').textContent=`${f.name} · ${(f.size/1048576).toFixed(1)} Mo`;
+  $('#pv').style.display='block';
+  if(isImg){
+    $('#pvv').style.display='none';
+    $('#pvi').style.display='block';
+    $('#pvi').src=URL.createObjectURL(f);
+    $('#line').disabled=true;
+    $('#roiClear').style.display='inline-block';
+  } else {
+    $('#pvi').style.display='none';
+    $('#pvv').style.display='block';
+    $('#pvv').src=URL.createObjectURL(f);
+    $('#line').disabled=false;
+    $('#roiClear').style.display='inline-block';
+  }
+  roiPts = [];
+  setTimeout(resizeRoi, 150);
+  $('#go').disabled=false;
+  moveLine();
+}
+$('#pvv').addEventListener('loadedmetadata', ()=>setTimeout(resizeRoi,100));
+$('#pvi').addEventListener('load', ()=>setTimeout(resizeRoi,100));
+window.addEventListener('resize', resizeRoi);
+
+function moveLine(){ $('#ln').style.top=$('#line').value+'%'; $('#vline').textContent=$('#line').value+' %'; }
+$('#line').oninput=moveLine;
+$('#conf').oninput=()=>$('#vconf').textContent=$('#conf').value;
+
+if('Notification' in window && Notification.permission === 'default'){
+  document.addEventListener('click', () => {
+    if(Notification.permission === 'default') Notification.requestPermission();
+  }, {once:true});
+}
+function notifyDone(j){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  const total = j.report?.comptage?.total ?? 0;
+  try{
+    new Notification('✅ Détection terminée', {
+      body: `${j.video_name} — ${total} véhicules comptés`,
+      tag: 'job-'+j.id,
+    });
+  }catch(_){}
+}
+function notifyError(j){
+  if(!('Notification' in window) || Notification.permission !== 'granted') return;
+  try{
+    new Notification('❌ Erreur de traitement', {
+      body: `${j.video_name} — ${j.error || 'échec'}`,
+      tag: 'job-'+j.id,
+    });
+  }catch(_){}
+}
+
 $('#go').onclick=()=>{
   if(!file) return;
+  if('Notification' in window && Notification.permission === 'default'){
+    Notification.requestPermission();
+  }
   const fd=new FormData();
-  fd.append('video',file); fd.append('weights',$('#model').value); fd.append('conf',$('#conf').value);
-  fd.append('line',$('#line').value/100); fd.append('iou',$('#iou').value); fd.append('imgsz',$('#imgsz').value);
-  fd.append('tracker',$('#tracker').value); fd.append('device',$('#device').value);
-  const x=new XMLHttpRequest(); x.open('POST','/api/jobs'); $('#go').disabled=true; $('#upbar').style.display='block';
-  x.upload.onprogress=e=>{if(e.lengthComputable){$('#upbar i').style.width=(100*e.loaded/e.total)+'%';$('#upmsg').textContent='Envoi… '+Math.round(100*e.loaded/e.total)+' %'}};
-  x.onload=()=>{ $('#upbar').style.display='none'; $('#go').disabled=false;
-    if(x.status>=300){$('#upmsg').textContent='';alert(JSON.parse(x.responseText).error);return}
-    $('#upmsg').textContent='✔ Envoyée, traitement en cours…'; refresh(); };
+  fd.append('video',file);
+  fd.append('weights',$('#model').value);
+  fd.append('conf',$('#conf').value);
+  fd.append('line',$('#line').value/100);
+  fd.append('iou',$('#iou').value);
+  fd.append('imgsz',$('#imgsz').value);
+  fd.append('tracker',$('#tracker').value);
+  fd.append('device',$('#device').value);
+  fd.append('direction',$('#direction').value);
+  fd.append('overlay',$('#overlay').value);
+  if(roiPts.length >= 3) fd.append('roi', JSON.stringify(roiPts));
+
+  const x=new XMLHttpRequest();
+  x.open('POST','/api/jobs');
+  $('#go').disabled=true;
+  $('#upbar').style.display='block';
+  x.upload.onprogress=e=>{
+    if(e.lengthComputable){
+      $('#upbar i').style.width=(100*e.loaded/e.total)+'%';
+      $('#upmsg').textContent='Envoi… '+Math.round(100*e.loaded/e.total)+' %';
+    }
+  };
+  x.onload=()=>{
+    $('#upbar').style.display='none';
+    $('#go').disabled=false;
+    if(x.status>=300){
+      $('#upmsg').textContent='';
+      alert(JSON.parse(x.responseText).error);
+      return;
+    }
+    const job = JSON.parse(x.responseText);
+    $('#upmsg').textContent='✔ Envoyée, traitement en cours…';
+    subscribeJob(job.id);
+    refresh();
+    $('#res').scrollIntoView({behavior:'smooth'});
+  };
   x.onerror=()=>{$('#go').disabled=false;alert('Erreur réseau')};
   x.send(fd);
 };
 
-// ---------- tâches
+function subscribeJob(id){
+  if(streams.has(id)) return;
+  const es = new EventSource(`/api/jobs/${id}/stream`);
+  es.onmessage = ev => {
+    try {
+      const j = JSON.parse(ev.data);
+      updateJobCard(j);
+      if(['done','error','cancelled'].includes(j.status)){
+        if(j.status==='done') notifyDone(j);
+        else if(j.status==='error') notifyError(j);
+        es.close(); streams.delete(id);
+        refresh();
+      }
+    } catch(_){}
+  };
+  es.onerror = () => { es.close(); streams.delete(id); };
+  streams.set(id, es);
+}
+
+function updateJobCard(j){
+  const box=$('#jobs');
+  let el=document.getElementById('job-'+j.id);
+  const sig=j.status+'|'+(j.status==='done'?String(j.verite):j.progress+'|'+JSON.stringify(j.counts));
+  if(!el || el.dataset.sig!==sig){
+    const t=document.createElement('div');
+    t.innerHTML=jobHtml(j);
+    const n=t.firstElementChild;
+    n.dataset.sig=sig;
+    if(el) el.replaceWith(n);
+    else box.insertBefore(n, box.firstChild);
+    n.querySelectorAll('[data-n]').forEach(countUp);
+    if(j.status==='done'&&j.report){
+      drawChart(n.querySelector('canvas'), j.report.serie);
+      if(j.report.vitesses && j.report.vitesses.liste_kmh?.length){
+        const cv = document.getElementById('spd-'+j.id);
+        if(cv) drawSpeedHist(cv, j.report.vitesses);
+      }
+    }
+  }
+  if(j.status==='running' && j.counts){
+    const cv = document.getElementById('live-'+j.id);
+    if(cv){
+      const arr = cv.dataset.prev ? JSON.parse(cv.dataset.prev) : [];
+      arr.push(Object.values(j.counts).reduce((a,b)=>a+b,0));
+      if(arr.length>80) arr.shift();
+      cv.dataset.prev = JSON.stringify(arr);
+      const ctx = cv.getContext('2d');
+      ctx.clearRect(0,0,cv.width,cv.height);
+      const mx = Math.max(1,...arr);
+      ctx.beginPath();
+      arr.forEach((v,i)=>{
+        const x=(cv.width-20)*i/Math.max(1,arr.length-1)+10;
+        const y=cv.height-10-(cv.height-20)*v/mx;
+        i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+      });
+      ctx.strokeStyle='#22d3ee'; ctx.lineWidth=2; ctx.stroke();
+      ctx.lineTo(cv.width-10,cv.height-10); ctx.lineTo(10,cv.height-10);
+      ctx.fillStyle='rgba(34,211,238,.15)'; ctx.fill();
+    }
+  }
+}
+
 const fmtDur=s=>s>=60?Math.floor(s/60)+' min '+Math.round(s%60)+' s':Math.round(s)+' s';
+
 function jobHtml(j){
   const st={queued:'En file',running:'En cours',done:'Terminé',error:'Erreur',cancelled:'Annulé'}[j.status];
-  let h=`<div class="job" id="job-${j.id}"><h3><span>${esc(j.video_name)}</span><span class="tag ${j.status}">${st}</span></h3>
-  <div class="muted">${esc(j.weights)} · conf ${j.params.conf} · ligne ${Math.round(j.params.line*100)} % · imgsz ${j.params.imgsz}</div>`;
+  let h=`<div class="job" id="job-${j.id}"><h3>
+    <span>${j.kind==='image'?'🖼 ':'🎞 '}${esc(j.video_name)}</span>
+    <span class="tag ${j.status}">${st}</span></h3>
+  <div class="muted">${esc(j.weights)} · conf ${j.params.conf} · ${j.params.roi?`ROI ${j.params.roi.length} pts`:`ligne ${Math.round(j.params.line*100)} %`} · imgsz ${j.params.imgsz}</div>`;
+
+  if(j.status==='queued' && j.queue_pos){
+    h+=`<div class="row"><span>⏳ Position <b>${j.queue_pos} / ${j.queue_total}</b> dans la file</span></div>`;
+  }
+
   if(j.status==='running'||j.status==='queued'){
+    const tot=Object.values(j.counts||{}).reduce((a,b)=>a+b,0);
+    const phase = j.phase === 'initialisation'
+      ? '⏳ Initialisation (chargement modèle)…'
+      : (j.total_frames ? `Image ${j.frame}/${j.total_frames}` : 'Démarrage…');
     h+=`<div class="bar"><i style="width:${(j.progress||0)*100}%"></i></div>
-    <div class="row"><span>${j.total_frames?`Image ${j.frame}/${j.total_frames}`:'Initialisation…'} · comptés : ${Object.values(j.counts||{}).reduce((a,b)=>a+b,0)}</span>
-    <button class="btn red sm" onclick="act('${j.id}','cancel')">Annuler</button></div>`;
+    <div class="row">
+      <span>${phase} · <b class="live">${tot}</b> véhicules comptés</span>
+      <button class="btn red sm" onclick="act('${j.id}','cancel')">Annuler</button>
+    </div>
+    <canvas id="live-${j.id}" width="600" height="80" style="width:100%;margin-top:8px"></canvas>`;
   }
+
   if(j.status==='error') h+=`<p class="err">${esc(j.error)}</p>`;
+
   if(j.status==='done'){
-    const r=j.report, f=n=>`/api/jobs/${j.id}/files/${n}`;
-    const rows=Object.entries(r.comptage.par_classe).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')||'<tr><td colspan=2>Aucun franchissement</td></tr>';
-    const sens=Object.entries(r.comptage.par_sens).map(([k,v])=>`${esc(k)} : ${v}`).join(' · ');
-    h+=`<div class="res"><video controls preload="metadata" src="${f('video_annote.mp4')}"></video>
-    <div><div class="kpi">${r.comptage.total}</div><div class="muted">véhicules comptés · ${esc(sens)}</div>
-    <table style="margin-top:10px"><tr><th>Classe</th><th>Nombre</th></tr>${rows}</table>
-    <p class="muted">${r.video.largeur}×${r.video.hauteur} · ${r.video.duree_s} s · ${r.vehicules_suivis} véhicules suivis<br>
-    Traité en ${fmtDur(r.traitement.secondes)} (${r.traitement.fps_moyen} img/s)</p></div></div>
-    <div class="dl">
-      <a class="btn" href="${f('video_annote.mp4')}?download=1">⬇ Vidéo annotée</a>
-      <a class="btn sec" href="${f('comptage.csv')}?download=1">Comptage (CSV)</a>
-      <a class="btn sec" href="${f('vehicules.csv')}?download=1">Véhicules suivis (CSV)</a>
+    const r=j.report;
+    const f=n=>`/api/jobs/${j.id}/files/${n}`;
+    const c=r.comptage.par_classe;
+    const mx=Math.max(1,...Object.values(c));
+    const bars=Object.entries(c).map(([k,v])=>
+      `<div class="cl"><span><i class="dot ${esc(k)}"></i>${esc(k)}</span>
+       <div class="tr"><u class="${esc(k)}" style="width:${100*v/mx}%"></u></div>
+       <b>${v}</b></div>`).join('')||'<p class="muted">Aucun franchissement</p>';
+    const ps=r.comptage.par_sens || {};
+    const sens = ps.montant!==undefined
+      ? `<div class="dirs"><div><small>⬆ Montant</small><b>${ps.montant||0}</b></div>
+         <div><small>⬇ Descendant</small><b>${ps.descendant||0}</b></div></div>` : '';
+    const stab = r.stabilite || {};
+    const sb=`<span class="chip ok">🔒 Reproductible · ${stab.doublons_evites||0} doublon(s) évité(s)</span>`;
+    const metrics = stab.id_switches!==undefined
+      ? `<span class="chip ${stab.id_switches<5?'ok':'bad'}">🔁 ${stab.id_switches} saut(s) d'ID</span>
+         <span class="chip">🧩 ${stab.pistes_fragmenteuses} piste(s) fragmentée(s)</span>` : '';
+
+    const media = j.kind==='image'
+      ? `<img src="${f('image_annote.jpg')}" alt="Image annotée">`
+      : `<video controls preload="metadata" src="${f('video_annote.mp4')}"></video>`;
+
+    h+=`<div class="res">${media}
+      <div><div class="kpi" data-n="${r.comptage.total}">0</div>
+      <div class="muted">véhicules comptés</div>
+      ${sens}
+      <div class="chips">${sb}${metrics}${tstats(r)}</div>
+      <div style="margin-top:14px">${bars}</div>
+      ${r.video?`<p class="muted">${r.video.largeur}×${r.video.hauteur} · ${r.video.duree_s} s · ${r.vehicules_suivis} suivis<br>
+        Traité en ${fmtDur(r.traitement.secondes)} (${r.traitement.fps_moyen} img/s)</p>`:''}
+      </div></div>`;
+
+    if(r.serie) h+=`<div class="chart"><canvas id="cv-${j.id}" width="900" height="240"></canvas></div>`;
+
+    if(r.vitesses && r.vitesses.liste_kmh && r.vitesses.liste_kmh.length){
+      h+=`<div class="chart">
+        <canvas id="spd-${j.id}" width="900" height="180"></canvas>
+        <div class="muted">🏎 Vitesses estimées · moyenne <b>${r.vitesses.moyenne} km/h</b>
+          · max ${r.vitesses.max} km/h · ${r.vitesses.liste_kmh.length} mesures</div>
+      </div>`;
+    }
+
+    if((j.files||[]).includes('heatmap.png')){
+      h+=`<div class="chart"><img src="${f('heatmap.png')}" style="width:100%;border-radius:12px">
+        <div class="muted">🔥 Carte de chaleur : zones les plus fréquentées + points chauds.</div></div>`;
+    }
+    if((j.files||[]).includes('trajectoires.png')){
+      h+=`<div class="chart"><img src="${f('trajectoires.png')}" style="width:100%;border-radius:12px">
+        <div class="muted">🗺️ Flowmap des trajectoires (cyan = montant, magenta = descendant).</div></div>`;
+    }
+
+    h+=`<div class="truth">🎯 Comptage manuel réel :
+        <input type="number" min="0" id="tv-${j.id}" value="${j.verite??''}">
+        <button class="btn sec sm" onclick="setTruth('${j.id}')">Calculer l'erreur</button>
+        ${errChip(j)}</div>`;
+
+    h+=`<div class="dl">
+      ${j.kind==='image'
+        ? `<a class="btn" href="${f('image_annote.jpg')}?download=1">⬇ Image annotée</a>`
+        : `<a class="btn" href="${f('video_annote.mp4')}?download=1">⬇ Vidéo annotée</a>`}
+      ${j.kind!=='image'?`<a class="btn sec" href="${f('comptage.csv')}?download=1">Comptage (CSV)</a>`:''}
+      ${j.kind!=='image'?`<a class="btn sec" href="${f('vehicules.csv')}?download=1">Véhicules (CSV)</a>`:''}
       <a class="btn sec" href="${f('rapport.json')}?download=1">Rapport (JSON)</a>
-      <a class="btn sec" href="${f('rapport.html')}" target="_blank">Rapport (HTML, imprimable)</a>
-      <a class="btn sec" href="/api/jobs/${j.id}/bundle.zip">📦 Tout (ZIP)</a></div>`;
+      ${(j.files||[]).includes('rapport.pdf')?`<a class="btn" href="${f('rapport.pdf')}?download=1">📄 Rapport PDF</a>`:''}
+      <a class="btn sec" href="${f('rapport.html')}" target="_blank">Rapport (HTML)</a>
+      ${(j.files||[]).includes('heatmap.png')?`<a class="btn sec" href="${f('heatmap.png')}?download=1">🔥 Carte de chaleur</a>`:''}
+      ${(j.files||[]).includes('trajectoires.png')?`<a class="btn sec" href="${f('trajectoires.png')}?download=1">🗺️ Trajectoires</a>`:''}
+      <a class="btn sec" href="/api/jobs/${j.id}/bundle.zip">📦 ZIP</a>
+    </div>`;
   }
-  if(j.status!=='running'&&j.status!=='queued') h+=`<div style="margin-top:10px"><button class="btn red sm" onclick="act('${j.id}','delete')">Supprimer</button></div>`;
+
+  if(j.status!=='running'&&j.status!=='queued')
+    h+=`<div style="margin-top:10px"><button class="btn red sm" onclick="act('${j.id}','delete')">Supprimer</button></div>`;
+
   return h+'</div>';
 }
+
+function errInfo(j){if(j.verite==null||!j.report)return null;const e=j.report.comptage.total-j.verite,p=j.verite?Math.abs(e)/j.verite*100:(e?100:0);return{e,p}}
+function errChip(j){const i=errInfo(j);return i?`<span class="chip ${i.p<=10?'ok':'bad'}">Écart ${i.e>0?'+':''}${i.e} · erreur ${i.p.toFixed(1)} % · précision ${Math.max(0,100-i.p).toFixed(1)} %</span>`:''}
+async function setTruth(id){const v=$('#tv-'+id).value;if(v==='')return;await fetch(`/api/jobs/${id}/truth`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reel:+v})});refresh()}
+
+function drawChart(c,s){
+  if(!c||!s)return;
+  const x=c.getContext('2d'),W=c.width,H=c.height,p=36,n=s.montant.length;
+  const mx=Math.max(1,...s.montant,...s.descendant);
+  x.clearRect(0,0,W,H);
+  x.font='12px sans-serif';x.lineWidth=1;
+  x.strokeStyle='rgba(255,255,255,.08)';x.fillStyle='#8a94b4';
+  for(let i=0;i<=4;i++){
+    const y=H-p-(H-2*p)*i/4;
+    x.beginPath();x.moveTo(p,y);x.lineTo(W-p,y);x.stroke();
+    x.fillText(Math.round(mx*i/4),6,y+4);
+  }
+  x.fillText('Véhicules comptés (cumul) selon le temps (s)',W/2-110,H-8);
+  [['montant','#22d3ee','⬆ montant'],['descendant','#f472b6','⬇ descendant']].forEach(([k,col,lb],ci)=>{
+    const pts=s[k].map((v,i)=>[p+(W-2*p)*i/Math.max(1,n-1),H-p-(H-2*p)*v/mx]);
+    const g=x.createLinearGradient(0,p,0,H-p);
+    g.addColorStop(0,col+'66');g.addColorStop(1,col+'00');
+    x.beginPath();
+    pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));
+    x.strokeStyle=col;x.lineWidth=3;x.stroke();
+    x.lineTo(pts[n-1][0],H-p);x.lineTo(pts[0][0],H-p);
+    x.fillStyle=g;x.fill();
+    x.fillStyle=col;x.fillText(lb,p+ci*100,18);
+  });
+}
+
+function drawSpeedHist(cv, v){
+  if(!cv || !v.liste_kmh?.length) return;
+  const ctx=cv.getContext('2d'), W=cv.width, H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.font='12px sans-serif';
+  const buckets = {};
+  v.liste_kmh.forEach(x => { const b = Math.floor(x/10)*10; buckets[b]=(buckets[b]||0)+1; });
+  const keys = Object.keys(buckets).map(Number).sort((a,b)=>a-b);
+  const mx = Math.max(...Object.values(buckets));
+  const P = 40;
+  const bw = (W-2*P) / Math.max(keys.length, 1);
+  ctx.strokeStyle='rgba(255,255,255,.08)';
+  for(let i=0;i<=4;i++){
+    const y = H-P - (H-2*P)*i/4;
+    ctx.beginPath(); ctx.moveTo(P, y); ctx.lineTo(W-P, y); ctx.stroke();
+    ctx.fillStyle='#8a94b4';
+    ctx.fillText(Math.round(mx*i/4), 6, y+4);
+  }
+  keys.forEach((k, i) => {
+    const h = (H-2*P) * buckets[k] / mx;
+    const x = P + i*bw;
+    const y = H-P - h;
+    const g = ctx.createLinearGradient(0, y, 0, H-P);
+    g.addColorStop(0, '#22d3ee'); g.addColorStop(1, '#8b5cf6');
+    ctx.fillStyle = g;
+    ctx.fillRect(x+2, y, bw-4, h);
+    ctx.fillStyle='#8a94b4';
+    ctx.fillText(k+'', x + bw/2 - 6, H-P+16);
+  });
+  ctx.fillStyle='#e8ecf8';
+  ctx.font='bold 13px sans-serif';
+  ctx.fillText(`Vitesse (km/h) — moyenne ${v.moyenne} · max ${v.max}`, P, 18);
+}
+
+function renderCmp(jobs){
+  const r=jobs.filter(j=>j.status==='done'&&j.verite!=null).sort((a,b)=>errInfo(a).p-errInfo(b).p);
+  CMP=r.map(j=>{
+    const i=errInfo(j);
+    return[j.video_name,j.weights.split('/').pop(),j.params.imgsz,
+           (j.params.tracker||'').replace('.yaml',''),j.report.comptage.total,
+           j.verite,i.p.toFixed(1)];
+  });
+  $('#cmp').innerHTML=r.length
+    ? `<button class="btn sec sm" style="margin-bottom:10px" onclick="exportCmp()">⬇ Exporter le comparatif (CSV)</button>
+       <table><tr><th>Vidéo</th><th>Modèle</th><th>Taille</th><th>Tracker</th>
+       <th>Total</th><th>Manuel</th><th>Erreur</th></tr>
+       ${r.map(j=>{const i=errInfo(j);
+         return `<tr><td>${esc(j.video_name)}</td><td>${esc(j.weights.split('/').pop())}</td>
+           <td>${j.params.imgsz}</td><td>${esc((j.params.tracker||'').replace('.yaml',''))}</td>
+           <td>${j.report.comptage.total}</td><td>${j.verite}</td>
+           <td><b style="color:${i.p<=10?'var(--ok)':'var(--err)'}">${i.p.toFixed(1)} %</b></td></tr>`
+       }).join('')}</table>`
+    : '<p class="muted">Saisissez le comptage manuel d\'une vidéo terminée : les essais seront classés ici par erreur.</p>';
+}
+function tstats(r){
+  const s=r.serie;if(!s)return'';
+  const c=s.montant.map((v,i)=>v+s.descendant[i]);
+  const w=Math.min(5,c.length-1);
+  let b=0,at=0;
+  for(let i=0;i+w<c.length;i++){if(c[i+w]-c[i]>b){b=c[i+w]-c[i];at=i}}
+  return `<span class="chip">⏱ Débit moyen : ${(r.comptage.total/Math.max(r.video.duree_s,1)*60).toFixed(0)} véh/min</span>
+          <span class="chip">📈 Pic : ${b} véh en ${w} s (à ${at} s)</span>`;
+}
+let CMP=[];
+function exportCmp(){
+  const t=['video;modele;taille;tracker;total_modele;comptage_manuel;erreur_pct',
+           ...CMP.map(r=>r.join(';'))].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));
+  a.download='comparatif_precision.csv';
+  a.click();
+}
+function countUp(el){
+  const n=+el.dataset.n;let t0=null;const d=1100;
+  const step=t=>{t0??=t;const p=Math.min((t-t0)/d,1);
+    el.textContent=Math.round(n*(1-Math.pow(1-p,3)));
+    if(p<1)requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+const PRESETS={fast:['yolov8n.pt',640,.35],bal:['yolov8s.pt',640,.35],acc:['yolov8m.pt',960,.35]};
+document.querySelectorAll('.pre').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.pre').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  const [m,sz,c]=PRESETS[b.dataset.p];
+  if([...$('#model').options].some(o=>o.value===m)) $('#model').value=m;
+  $('#imgsz').value=sz;
+  $('#conf').value=c;
+  $('#vconf').textContent=c;
+});
 async function act(id,what){
   if(what==='cancel') await fetch(`/api/jobs/${id}/cancel`,{method:'POST'});
-  else if(confirm('Supprimer cette tâche et ses fichiers ?')) await fetch(`/api/jobs/${id}`,{method:'DELETE'});
+  else if(confirm('Supprimer cette tâche et ses fichiers ?'))
+    await fetch(`/api/jobs/${id}`,{method:'DELETE'});
   refresh();
 }
+
 async function refresh(){
   const jobs=await (await fetch('/api/jobs')).json();
-  const active=jobs.some(j=>j.status==='running'||j.status==='queued');
-  // on ne reconstruit que les cartes dont l'état a changé (évite de couper la lecture vidéo)
   const box=$('#jobs');
-  if(!jobs.length){box.innerHTML='<p class="muted">Aucune tâche pour l\'instant.</p>'}
-  else{
+
+  if(!jobs.length){
+    box.innerHTML='<p class="muted">Aucune tâche pour l\'instant.</p>';
+  } else {
     box.querySelectorAll('p.muted').forEach(p=>p.remove());
     const ids=jobs.map(j=>j.id);
-    box.querySelectorAll('.job').forEach(el=>{if(!ids.includes(el.id.slice(4)))el.remove()});
+    box.querySelectorAll('.job').forEach(el=>{
+      if(!ids.includes(el.id.slice(4))) el.remove();
+    });
     jobs.forEach((j,i)=>{
-      const sig=j.status+'|'+(j.status==='done'?'':j.progress+'|'+JSON.stringify(j.counts));
+      const sig=j.status+'|'+(j.status==='done'?String(j.verite):j.progress+'|'+JSON.stringify(j.counts));
       let el=document.getElementById('job-'+j.id);
       if(!el||el.dataset.sig!==sig){
-        const t=document.createElement('div'); t.innerHTML=jobHtml(j); const n=t.firstElementChild; n.dataset.sig=sig;
-        if(el) el.replaceWith(n); else box.insertBefore(n,box.children[i]||null);
+        const t=document.createElement('div');
+        t.innerHTML=jobHtml(j);
+        const n=t.firstElementChild;
+        n.dataset.sig=sig;
+        if(el) el.replaceWith(n);
+        else box.insertBefore(n,box.children[i]||null);
+        n.querySelectorAll('[data-n]').forEach(countUp);
+        if(j.status==='done'&&j.report){
+          drawChart(n.querySelector('canvas'), j.report.serie);
+          if(j.report.vitesses && j.report.vitesses.liste_kmh?.length){
+            const cv = document.getElementById('spd-'+j.id);
+            if(cv) drawSpeedHist(cv, j.report.vitesses);
+          }
+        }
       }
     });
   }
-  clearTimeout(timer); if(active) timer=setTimeout(refresh,1500);
+
+  jobs.filter(j=>j.status==='running'||j.status==='queued').forEach(j=>subscribeJob(j.id));
+
+  renderCmp(jobs);
+  const active=jobs.some(j=>j.status==='running'||j.status==='queued');
+  clearTimeout(timer);
+  if(active) timer=setTimeout(refresh, 5000);
 }
 
-// ---------- documents d'entraînement
 async function loadTrain(){
-  const d=await (await fetch('/api/training')).json(); let h='';
+  const d=await (await fetch('/api/training')).json();
+  let h='';
   if(d.evaluation){
-    const e=d.evaluation, rows=Object.entries(e.per_class||{}).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.precision.toFixed(3)}</td><td>${v.recall.toFixed(3)}</td><td>${v.map50.toFixed(3)}</td><td>${v.map50_95.toFixed(3)}</td></tr>`).join('');
-    h+=`<p><b>mAP@0.5 = ${e['mAP50'].toFixed(3)}</b> · mAP@0.5:0.95 = ${e['mAP50-95'].toFixed(3)} · P = ${e.precision.toFixed(3)} · R = ${e.recall.toFixed(3)} · inférence ${e.speed_ms.inference.toFixed(1)} ms/img</p>
-    <table><tr><th>Classe</th><th>Précision</th><th>Rappel</th><th>mAP50</th><th>mAP50-95</th></tr>${rows}</table>`;
+    const e=d.evaluation;
+    const rows=Object.entries(e.per_class||{}).map(([k,v])=>
+      `<tr><td>${esc(k)}</td><td>${v.precision.toFixed(3)}</td>
+       <td>${v.recall.toFixed(3)}</td><td>${v.map50.toFixed(3)}</td>
+       <td>${v.map50_95.toFixed(3)}</td></tr>`).join('');
+    h+=`<p><b>mAP@0.5 = ${e['mAP50'].toFixed(3)}</b>
+        · mAP@0.5:0.95 = ${e['mAP50-95'].toFixed(3)}
+        · P = ${e.precision.toFixed(3)} · R = ${e.recall.toFixed(3)}
+        · inférence ${e.speed_ms.inference.toFixed(1)} ms/img</p>
+      <table><tr><th>Classe</th><th>Précision</th><th>Rappel</th>
+      <th>mAP50</th><th>mAP50-95</th></tr>${rows}</table>`;
   }
-  const imgs=d.files.filter(f=>f.kind==='image'&&/results|confusion|PR_curve|F1_curve|P_curve|R_curve|val_batch\d_pred/.test(f.path));
-  if(imgs.length) h+=`<div class="imgs" style="margin-top:14px">${imgs.map(f=>`<figure><a href="/api/training/${encodeURI(f.path)}" target="_blank"><img loading="lazy" src="/api/training/${encodeURI(f.path)}"></a><figcaption>${esc(f.path.split('/').pop())}</figcaption></figure>`).join('')}</div>`;
+  const imgs=d.files.filter(f=>f.kind==='image'&&
+    /results|confusion|PR_curve|F1_curve|P_curve|R_curve|val_batch\d_pred/.test(f.path));
+  if(imgs.length) h+=`<div class="imgs" style="margin-top:14px">${imgs.map(f=>
+    `<figure><a href="/api/training/${encodeURI(f.path)}" target="_blank">
+      <img loading="lazy" src="/api/training/${encodeURI(f.path)}"></a>
+      <figcaption>${esc(f.path.split('/').pop())}</figcaption></figure>`).join('')}</div>`;
   const dl=d.files.filter(f=>f.kind!=='image');
-  if(dl.length) h+=`<div class="dl">${dl.map(f=>`<a class="btn sec sm" href="/api/training/${encodeURI(f.path)}?download=1">⬇ ${esc(f.path)} <span class="muted">(${(f.size/1024).toFixed(0)} Ko)</span></a>`).join('')}</div>`;
-  $('#train').innerHTML=h||'<p class="muted">Aucun résultat d\'entraînement trouvé. Lancez <code>train.py</code> et <code>evaluate.py</code> : les courbes, la matrice de confusion et <code>evaluation.json</code> apparaîtront ici.</p>';
+  if(dl.length) h+=`<div class="dl">${dl.map(f=>
+    `<a class="btn sec sm" href="/api/training/${encodeURI(f.path)}?download=1">
+      ⬇ ${esc(f.path)} <span class="muted">(${(f.size/1024).toFixed(0)} Ko)</span></a>`).join('')}</div>`;
+  $('#train').innerHTML=h||
+    '<p class="muted">Aucun résultat d\'entraînement trouvé. Lancez <code>train.py</code> et <code>evaluate.py</code>.</p>';
 }
+
 loadModels(); refresh(); loadTrain();
 </script>
 </body></html>

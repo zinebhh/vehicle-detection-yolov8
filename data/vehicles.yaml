@@ -1,6 +1,4 @@
-# Exemple de configuration (écrasé par scripts/prepare_dataset.py)
-# Adaptez "path" vers le dossier de votre dataset YOLO.
-path: ./data/coco_vehicles
+path: C:/Users/NIAMA/BD2C/Projet deep learning/vehicle-detection-yolov8/data/coco_vehicles
 train: images/train
 val: images/val
 
