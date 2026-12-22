@@ -1,0 +1,7 @@
+﻿names:
+  0: bus
+  1: car
+  2: truck
+  3: van
+train: C:\Users\maroua\Desktop\vehicle-detection-yolov8\train_sub.txt
+val: C:\Users\maroua\Desktop\vehicle-detection-yolov8\val_sub.txt

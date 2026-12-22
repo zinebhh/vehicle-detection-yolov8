@@ -70,7 +70,7 @@ def public(job):
 
 def available_models():
     out = []
-    for p in sorted(RUNS_DIR.glob("*/weights/*.pt")):
+    for p in sorted(RUNS_DIR.rglob("weights/*.pt")):
         out.append({"id": p.relative_to(ROOT).as_posix(),
                     "label": f"Fine-tuné · {p.parent.parent.name}/{p.name}"})
     for p in sorted(MODELS_DIR.glob("*.pt")):
